@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestión de Financiamientos</title>
+    <!-- Tailwind CSS para un diseño moderno y responsivo -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Iconos de Heroicons -->
+    <script src="https://unpkg.com/heroicons@2.1.1/24/outline/index.js"></script>
+    <style>
+        /* Estilo base para la fuente y el fondo */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6; /* gris claro */
+        }
+        /* Transiciones suaves para elementos interactivos */
+        .transition-all {
+            transition: all 0.3s ease-in-out;
+        }
+        /* Estilo para el detalle del motivo que se expande/contrae */
+        .detalle-motivo {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.5s ease-out;
+        }
+        .detalle-motivo.expanded {
+            max-height: 500px; /* Altura máxima suficiente para el contenido */
+            transition: max-height 0.5s ease-in;
+        }
+    </style>
+</head>
+<body class="antialiased text-gray-800">
+
+    <!-- Contenedor principal -->
+    <div class="container mx-auto p-4 md:p-8">
+
+        <!-- Cabecera -->
+        <header class="mb-8 text-center">
+            <h1 class="text-3xl md:text-4xl font-bold text-gray-900">Panel de Financiamientos</h1>
+            <p class="text-gray-600 mt-2">Visualiza, busca y gestiona los registros de financiamiento.</p>
+        </header>
+
+        <!-- Controles: Búsqueda y Botón para agregar -->
+        <div class="flex flex-col md:flex-row gap-4 mb-8 sticky top-4 bg-f3f4f6/80 backdrop-blur-sm p-4 rounded-xl shadow-sm z-10">
+            <div class="relative flex-grow">
+                <input type="text" id="searchInput" placeholder="Buscar por nombre de socio..." class="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all">
+                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-6 h-6 text-gray-400">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
+                    </svg>
+                </div>
+            </div>
+            <button id="addFinancingBtn" class="bg-blue-600 text-white font-semibold px-6 py-3 rounded-lg shadow-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-all flex items-center justify-center gap-2">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-6 h-6">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+                </svg>
+                Agregar Financiamiento
+            </button>
+        </div>
+
+        <!-- Contenedor de la lista de financiamientos -->
+        <main id="financingList" class="grid grid-cols-1 gap-6">
+            <!-- Los datos se insertarán aquí dinámicamente -->
+        </main>
+
+    </div>
+
+    <!-- Modal para agregar nuevo financiamiento (inicialmente oculto) -->
+    <div id="addFinancingModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 hidden z-50">
+        <div class="bg-white rounded-xl shadow-2xl p-6 md:p-8 w-full max-w-lg transform transition-all scale-95 opacity-0" id="modalContent">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-2xl font-bold text-gray-900">Nuevo Financiamiento</h2>
+                <button id="closeModalBtn" class="text-gray-400 hover:text-gray-600">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-8 h-8">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+            <form id="financingForm">
+                <div class="space-y-4">
+                    <div>
+                        <label for="socio" class="block text-sm font-medium text-gray-700 mb-1">Nombre del Socio</label>
+                        <input type="text" id="socio" name="socio" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                    </div>
+                    <div>
+                        <label for="motivo" class="block text-sm font-medium text-gray-700 mb-1">Motivo</label>
+                        <textarea id="motivo" name="motivo" rows="4" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"></textarea>
+                    </div>
+                    <div>
+                        <label for="monto" class="block text-sm font-medium text-gray-700 mb-1">Monto ($)</label>
+                        <input type="number" id="monto" name="monto" step="0.01" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" placeholder="Ej: 150.50">
+                    </div>
+                    <div>
+                        <label for="fecha" class="block text-sm font-medium text-gray-700 mb-1">Fecha</label>
+                        <input type="date" id="fecha" name="fecha" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                    </div>
+                </div>
+                <div class="mt-8 flex justify-end">
+                    <button type="submit" class="bg-blue-600 text-white font-semibold px-6 py-3 rounded-lg shadow-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-all">Guardar Financiamiento</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // --- DATOS INICIALES ---
+        // Aquí se almacenan todos los registros de financiamiento.
+        let financings = [
+            { socio: 'NISHVE CORO GLADYS MARIBEL', motivo: 'Para pagar de una sita de la gastritis', monto: 50.00, fecha: '2025-07-16' },
+            { socio: 'NISHVE CORO GLADYS MARIBEL', motivo: '-Adquisición de firma electrónica (requisito de la universidad)\n-Adquisición de cedula digital\n-Movilización para actualizar datos en el registro civil\n-Adquisición de un dispositivo celular de gama media - alta, requerido para estudios de universidad.\n\nNota: Todas estas adquisiciones ya fueron hechas, pagadas con la tarjeta de Luis.', monto: 482.67, fecha: '2025-07-12' },
+            { socio: 'NISHVE CORO DELIA REVECA', motivo: 'Alimentación, arriendo, pasaje.', monto: 100.00, fecha: '2025-07-02' },
+            { socio: 'NISHVE CORO GLADYS MARIBEL', motivo: 'Inscripción en la universidad san Francisco de Quito, mas material de estudio, mas obtención de pasaporte (esto ya fue adquirido y pagado con la tarjeta de crédito de Luis)', monto: 201.50, fecha: '2025-06-17' },
+            { socio: 'NISHVE CORO DELIA REVECA', motivo: 'Alimentación, pasajes y materiales.', monto: 110.00, fecha: '2025-06-10' },
+            { socio: 'NISHVE CORO GLADYS MARIBEL', motivo: 'quiero el financiamiento de 60 dólares por el motivo de tramite de la cedula', monto: 60.00, fecha: '2025-05-26' },
+            { socio: 'GUALLI CHINLLI DELIA TRANSITO', motivo: 'Credito Emergente', monto: 1500.00, fecha: '2025-05-23' },
+            { socio: 'NISHVE CORO DELIA REVECA', motivo: 'Alimentación, pasajes, arriendo y materiales para las prácticas.', monto: 125.00, fecha: '2025-05-23' },
+            { socio: 'NISHVE CORO GLADYS MARIBEL', motivo: 'Movilización y alimentación para visitar la universidad', monto: 84.00, fecha: '2025-05-01' },
+            { socio: 'NISHVE CORO DELIA REVECA', motivo: 'Pago de Arriendo, alimentación, pasajes para asistir a mis centros de prácticas, para materiales y salud.', monto: 150.00, fecha: '2025-04-28' },
+            { socio: 'NISHVE CORO GLADYS MARIBEL', motivo: 'Movilizacion de vistita a universidades', monto: 38.00, fecha: '2025-04-25' },
+            { socio: 'NISHVE CORO DELIA REVECA', motivo: 'Alimentación y uniforme para mis prácticas.', monto: 100.00, fecha: '2025-04-15' },
+        ];
+
+        // --- ELEMENTOS DEL DOM ---
+        const financingListContainer = document.getElementById('financingList');
+        const searchInput = document.getElementById('searchInput');
+        const addFinancingBtn = document.getElementById('addFinancingBtn');
+        const modal = document.getElementById('addFinancingModal');
+        const modalContent = document.getElementById('modalContent');
+        const closeModalBtn = document.getElementById('closeModalBtn');
+        const financingForm = document.getElementById('financingForm');
+
+        // --- FUNCIONES PRINCIPALES ---
+
+        /**
+         * Procesa los datos: agrupa por socio, ordena por fecha y calcula totales.
+         * @param {Array} data - El array de objetos de financiamiento.
+         * @returns {Object} Un objeto con los datos procesados.
+         */
+        function processData(data) {
+            const groupedData = data.reduce((acc, item) => {
+                // Si el socio no existe en el acumulador, lo inicializa.
+                if (!acc[item.socio]) {
+                    acc[item.socio] = {
+                        total: 0,
+                        records: []
+                    };
+                }
+                // Agrega el registro y suma el monto al total.
+                acc[item.socio].records.push(item);
+                acc[item.socio].total += item.monto;
+                return acc;
+            }, {});
+
+            // Ordena los registros de cada socio por fecha (del más reciente al más antiguo).
+            for (const socio in groupedData) {
+                groupedData[socio].records.sort((a, b) => new Date(b.fecha) - new Date(a.fecha));
+            }
+
+            return groupedData;
+        }
+        
+        /**
+         * Formatea una fecha en formato YYYY-MM-DD a un formato más legible.
+         * @param {string} dateString - La fecha en formato 'YYYY-MM-DD'.
+         * @returns {string} La fecha formateada (ej: '16 de julio de 2025').
+         */
+        function formatDate(dateString) {
+            const date = new Date(dateString + 'T00:00:00'); // Asegura que se interprete como local
+            return date.toLocaleDateString('es-ES', {
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric'
+            });
+        }
+
+        /**
+         * Renderiza los datos procesados en el DOM.
+         * @param {Object} data - Los datos agrupados y ordenados.
+         */
+        function renderData(data) {
+            financingListContainer.innerHTML = ''; // Limpia el contenedor
+            if (Object.keys(data).length === 0) {
+                financingListContainer.innerHTML = `<div class="text-center text-gray-500 col-span-1 bg-white p-8 rounded-lg shadow">
+                    <h3 class="text-xl font-semibold">No se encontraron resultados</h3>
+                    <p>Intenta con otro término de búsqueda o agrega un nuevo financiamiento.</p>
+                </div>`;
+                return;
+            }
+
+            // Ordena los socios alfabéticamente para una vista consistente
+            const sortedSocios = Object.keys(data).sort();
+
+            sortedSocios.forEach(socio => {
+                const socioData = data[socio];
+                const socioCard = document.createElement('div');
+                socioCard.className = 'bg-white rounded-xl shadow-md overflow-hidden transition-all hover:shadow-lg';
+                
+                // Formatea el motivo para reemplazar saltos de línea con <br>
+                const recordsHTML = socioData.records.map(record => {
+                    const formattedMotivo = record.motivo.replace(/\n/g, '<br>');
+                    return `
+                        <li class="border-t border-gray-200">
+                            <button class="w-full text-left p-4 hover:bg-gray-50 focus:outline-none financing-item">
+                                <div class="flex justify-between items-center">
+                                    <span class="font-semibold text-blue-700">${formatDate(record.fecha)}</span>
+                                    <span class="text-lg font-bold text-gray-800">$${record.monto.toFixed(2)}</span>
+                                </div>
+                                <div class="detalle-motivo mt-2 pl-1">
+                                    <p class="text-gray-600 text-sm whitespace-pre-wrap">${record.motivo}</p>
+                                </div>
+                            </button>
+                        </li>
+                    `;
+                }).join('');
+
+                socioCard.innerHTML = `
+                    <div class="p-5 bg-gray-50 border-b border-gray-200">
+                        <h2 class="text-xl font-bold text-gray-800">${socio}</h2>
+                        <p class="text-2xl font-bold text-green-600 mt-1">Total: $${socioData.total.toFixed(2)}</p>
+                    </div>
+                    <ul class="divide-y divide-gray-200">
+                        ${recordsHTML}
+                    </ul>
+                `;
+                financingListContainer.appendChild(socioCard);
+            });
+        }
+        
+        /**
+         * Función para manejar la búsqueda y el renderizado.
+         */
+        function handleSearchAndRender() {
+            const searchTerm = searchInput.value.toLowerCase();
+            const filteredData = financings.filter(item => 
+                item.socio.toLowerCase().includes(searchTerm)
+            );
+            const processed = processData(filteredData);
+            renderData(processed);
+        }
+
+        // --- MANEJO DE EVENTOS ---
+        
+        // Evento para la barra de búsqueda
+        searchInput.addEventListener('input', handleSearchAndRender);
+
+        // Eventos para abrir y cerrar el modal
+        addFinancingBtn.addEventListener('click', () => {
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                modalContent.classList.remove('scale-95', 'opacity-0');
+            }, 10); // Pequeño retraso para que la transición de CSS se active
+        });
+
+        const closeModal = () => {
+            modalContent.classList.add('scale-95', 'opacity-0');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+                financingForm.reset(); // Limpia el formulario al cerrar
+            }, 300); // Coincide con la duración de la transición
+        };
+
+        closeModalBtn.addEventListener('click', closeModal);
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) {
+                closeModal();
+            }
+        });
+
+        // Evento para el envío del formulario
+        financingForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const formData = new FormData(financingForm);
+            const newFinancing = {
+                socio: formData.get('socio').trim().toUpperCase(), // Guarda en mayúsculas para consistencia
+                motivo: formData.get('motivo').trim(),
+                monto: parseFloat(formData.get('monto')),
+                fecha: formData.get('fecha')
+            };
+
+            // Agrega el nuevo registro al array principal
+            financings.push(newFinancing);
+            
+            // Vuelve a renderizar todo
+            handleSearchAndRender();
+            
+            // Cierra el modal
+            closeModal();
+        });
+
+        // Evento para expandir/colapsar detalles (delegación de eventos)
+        financingListContainer.addEventListener('click', (e) => {
+            const item = e.target.closest('.financing-item');
+            if (item) {
+                const detail = item.querySelector('.detalle-motivo');
+                detail.classList.toggle('expanded');
+            }
+        });
+
+        // --- INICIALIZACIÓN ---
+        // Renderiza los datos por primera vez al cargar la página.
+        document.addEventListener('DOMContentLoaded', () => {
+            handleSearchAndRender();
+        });
+
+    </script>
+
+</body>
+</html>
